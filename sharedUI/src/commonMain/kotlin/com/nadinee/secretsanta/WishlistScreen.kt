@@ -1,6 +1,5 @@
 package com.nadinee.secretsanta
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,6 +50,7 @@ fun WishlistScreen(
             subtitle = "Письмо Санте · до ${formatRubles(budget)}",
             title = "Мой вишлист",
             onBack = onBack,
+            centerTitle = true,
             showRibbon = true,
         )
 
@@ -58,18 +60,31 @@ fun WishlistScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = SantaPalette.CardWarm,
-                    border = BorderStroke(2.dp, SantaPalette.BorderSand),
+                WarmSantaCard(
+                    containerColor = SantaPalette.CardWarm,
+                    borderWidth = 2.dp,
                 ) {
-                    Text(
-                        text = "Эти идеи увидит только ваш Тайный Санта после жеребьёвки.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SantaPalette.TextMuted,
-                        modifier = Modifier.padding(18.dp),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = SantaPalette.CrimsonRed,
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                MailIconCanvas(modifier = Modifier.size(18.dp))
+                            }
+                        }
+                        Text(
+                            text = "Эти идеи увидит только ваш Тайный Санта после жеребьёвки.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SantaPalette.TextMuted,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
 
@@ -81,65 +96,68 @@ fun WishlistScreen(
                         verticalAlignment = Alignment.Top,
                     ) {
                         Column(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).padding(end = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(wish.title, style = MaterialTheme.typography.titleMedium)
                             Text(wish.description, style = MaterialTheme.typography.bodyMedium, color = SantaPalette.TextMuted)
-                            Text(
-                                text = "~ ${formatRubles(wish.estimatedPrice)}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = SantaPalette.CrimsonRed,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.padding(top = 4.dp),
+                            ) {
+                                Text(
+                                    text = "~ ${formatRubles(wish.estimatedPrice)}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = SantaPalette.CrimsonRed,
+                                )
+                                TextButton(onClick = { onDeleteWish(wish.id) }) {
+                                    Text("Удалить", style = MaterialTheme.typography.labelMedium, color = SantaPalette.TextMuted)
+                                }
+                            }
                         }
-                        TextButton(onClick = { onDeleteWish(wish.id) }) {
-                            Text("Удалить", color = SantaPalette.CrimsonRed)
-                        }
+                        GiftIconCanvas(
+                            modifier = Modifier.size(22.dp),
+                            color = SantaPalette.ForestGreen,
+                        )
                     }
                 }
             }
 
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = SantaPalette.CardWarm,
-                    border = BorderStroke(1.dp, SantaPalette.BorderSand),
+                WarmSantaCard(
+                    containerColor = SantaPalette.CardWarm,
+                    borderWidth = 1.dp,
                 ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
+                        Text("Лучше не дарить", style = MaterialTheme.typography.labelMedium, color = SantaPalette.AmberText)
+                        if (!editingAvoid) {
+                            TextButton(onClick = { editingAvoid = true }) {
+                                Text("Изменить", color = SantaPalette.CrimsonRed)
+                            }
+                        }
+                    }
+                    if (editingAvoid) {
+                        OutlinedTextField(
+                            value = avoidDraft,
+                            onValueChange = { avoidDraft = it },
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                        )
+                        Button(
+                            onClick = {
+                                onUpdateAvoidNote(avoidDraft.trim())
+                                editingAvoid = false
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = SantaPalette.ForestGreen),
                         ) {
-                            Text("Лучше не дарить", style = MaterialTheme.typography.labelMedium, color = SantaPalette.AmberText)
-                            if (!editingAvoid) {
-                                TextButton(onClick = { editingAvoid = true }) {
-                                    Text("Изменить", color = SantaPalette.CrimsonRed)
-                                }
-                            }
+                            Text("Сохранить", color = SantaPalette.CardWhite)
                         }
-                        if (editingAvoid) {
-                            OutlinedTextField(
-                                value = avoidDraft,
-                                onValueChange = { avoidDraft = it },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Button(
-                                onClick = {
-                                    onUpdateAvoidNote(avoidDraft.trim())
-                                    editingAvoid = false
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = SantaPalette.ForestGreen),
-                            ) {
-                                Text("Сохранить", color = SantaPalette.CardWhite)
-                            }
-                        } else {
-                            Text(avoidNote, style = MaterialTheme.typography.bodyMedium, color = SantaPalette.TextMuted)
-                        }
+                    } else {
+                        Text(avoidNote, style = MaterialTheme.typography.bodyMedium, color = SantaPalette.TextMuted)
                     }
                 }
             }
@@ -153,13 +171,13 @@ fun WishlistScreen(
             WhisperingElvesFigure(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = 18.dp),
+                    .padding(end = 12.dp),
             )
             Button(
                 onClick = { showAddDialog = true },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 54.dp)
+                    .padding(top = 60.dp)
                     .height(50.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = SantaPalette.CrimsonRed),

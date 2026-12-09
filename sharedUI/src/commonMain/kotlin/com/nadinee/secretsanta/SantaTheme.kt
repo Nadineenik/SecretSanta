@@ -28,20 +28,29 @@ object SantaPalette {
     val BorderSand = Color(0xFFE2C9A8)
 
     val BackgroundNightToSnow = Brush.verticalGradient(
-        0.0f to NightBurgundy,
-        0.22f to Color(0xFF6D1320),
-        0.38f to Color(0xFF991B1B),
-        0.55f to Color(0xFFEED5BC),
-        0.72f to CreamCanvas,
-        1.0f to CreamCanvas,
+        0.00f to Color(0xFF4A0E17),
+        0.18f to Color(0xFF6D1320),
+        0.32f to Color(0xFF991B1B),
+        0.44f to Color(0xFFEED5BC),
+        0.58f to Color(0xFFFFF6EA),
+        1.00f to Color(0xFFF8E2C6),
+    )
+
+    val HeaderCrimsonFade = Brush.verticalGradient(
+        listOf(
+            Color(0xFFB91C1C),
+            Color(0xFF991B1B),
+            Color.Transparent,
+        ),
     )
 }
 
-private val LightColors = lightColorScheme(
+private val SantaColorScheme = lightColorScheme(
     primary = SantaPalette.CrimsonRed,
     onPrimary = SantaPalette.CardWhite,
     secondary = SantaPalette.ForestGreen,
     onSecondary = SantaPalette.CardWhite,
+    tertiary = SantaPalette.AmberGold,
     background = SantaPalette.CreamCanvas,
     onBackground = SantaPalette.TextMain,
     surface = SantaPalette.CardWhite,
@@ -51,50 +60,68 @@ private val LightColors = lightColorScheme(
     outline = SantaPalette.BorderSand,
 )
 
-private val SantaType = Typography(
-    displaySmall = TextStyle(
+private val SantaTypography = Typography(
+    headlineLarge = TextStyle(
         fontFamily = FontFamily.Serif,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
         fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        fontWeight = FontWeight.Bold,
     ),
     headlineSmall = TextStyle(
         fontFamily = FontFamily.Serif,
+        fontSize = 19.sp,
+        lineHeight = 25.sp,
         fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
+    ),
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.Bold,
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 22.sp,
+        fontWeight = FontWeight.SemiBold,
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
+        fontWeight = FontWeight.Normal,
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
+        fontWeight = FontWeight.Normal,
     ),
     labelLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp,
+        fontWeight = FontWeight.SemiBold,
     ),
     labelMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
+        fontWeight = FontWeight.SemiBold,
     ),
 )
 
 @Composable
 fun SantaAppTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = LightColors,
-        typography = SantaType,
+        colorScheme = SantaColorScheme,
+        typography = SantaTypography,
         content = content,
     )
 }

@@ -2,6 +2,7 @@ package com.nadinee.secretsanta
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -33,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -50,8 +54,14 @@ fun ParticipantsScreen(
     var copiedBanner by remember(event.id) { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showExclusionsDialog by remember { mutableStateOf(false) }
+    var showAllParticipants by remember(event.id) { mutableStateOf(false) }
 
     val filledCount = event.participants.count { it.wishlistFilled }
+    val visibleParticipants = if (showAllParticipants || event.participants.size <= 5) {
+        event.participants
+    } else {
+        event.participants.take(5)
+    }
 
     if (showAddDialog) {
         AddParticipantModal(
@@ -75,17 +85,53 @@ fun ParticipantsScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         SantaTopBanner(
-            subtitle = "${event.shortDate} · до ${formatRubles(event.budget)}",
-            title = event.title,
+            subtitle = "${event.title} · ${formatRubles(event.budget)}",
+            title = "Участники (${event.participants.size})",
             onBack = onBack,
+            centerTitle = true,
             showRibbon = true,
+            trailingAction = {
+                Surface(
+                    shape = CircleShape,
+                    color = SantaPalette.NightBurgundy.copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, SantaPalette.WarmGoldLight.copy(alpha = 0.50f)),
+                    modifier = Modifier.size(38.dp).clickable { showAddDialog = true },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("+", style = MaterialTheme.typography.titleLarge, color = SantaPalette.CardWhite)
+                    }
+                }
+            },
         )
 
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            item {
+                WarmSantaCard(
+                    containerColor = SantaPalette.CardWarm,
+                    borderWidth = 2.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Помощники мастерской", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "$filledCount из ${event.participants.size} заполнили вишлист",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SantaPalette.TextMuted,
+                            )
+                        }
+                        EventStatusTag(event.status)
+                    }
+                }
+            }
+
             item {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     WrappingElfFigure(
@@ -94,72 +140,83 @@ fun ParticipantsScreen(
                             .padding(end = 16.dp),
                     )
 
-                    WarmSantaCard(
-                        modifier = Modifier.padding(top = 42.dp),
-                        borderWidth = 1.5.dp,
-                        borderColor = SantaPalette.AmberGold.copy(alpha = 0.5f),
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(top = 44.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        color = SantaPalette.CardWhite,
+                        border = BorderStroke(2.dp, SantaPalette.BorderSand),
+                        shadowElevation = 4.dp,
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            EventStatusTag(event.status)
-                            Text(
-                                text = "Готово $filledCount/${event.participants.size}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = SantaPalette.ForestGreen,
-                            )
-                        }
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            visibleParticipants.forEachIndexed { index, person ->
+                                val subtitle = when {
+                                    person.isOrganizer && person.role == null -> "Организатор"
+                                    person.role != null -> person.role!!
+                                    person.wishes.isNotEmpty() -> {
+                                        val wCount = person.wishes.size
+                                        val word = when {
+                                            wCount % 10 == 1 && wCount % 100 != 11 -> "желание"
+                                            wCount % 10 in 2..4 && wCount % 100 !in 12..14 -> "желания"
+                                            else -> "желаний"
+                                        }
+                                        "$wCount $word"
+                                    }
+                                    else -> "Ещё не заполнил"
+                                }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column {
-                                Text("Код приглашения", style = MaterialTheme.typography.labelMedium, color = SantaPalette.TextMuted)
-                                Text(event.inviteCode, style = MaterialTheme.typography.titleMedium, color = SantaPalette.CrimsonRed)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        ParticipantBadgeAvatar(
+                                            initials = person.initials,
+                                            toneIndex = person.avatarToneIndex,
+                                            size = 40.dp,
+                                            isOrganizer = person.isOrganizer,
+                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(person.name, style = MaterialTheme.typography.titleMedium)
+                                            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = SantaPalette.TextMuted)
+                                        }
+                                    }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = if (person.wishlistFilled) SantaPalette.MintBadge else SantaPalette.WarmGoldLight,
+                                    ) {
+                                        Text(
+                                            text = if (person.wishlistFilled) "✓ Вишлист" else "◷ Ждём",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (person.wishlistFilled) SantaPalette.ForestGreen else SantaPalette.AmberText,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        )
+                                    }
+                                }
+
+                                if (index < visibleParticipants.lastIndex || (!showAllParticipants && event.participants.size > 5)) {
+                                    HorizontalDivider(color = SantaPalette.BorderSand)
+                                }
                             }
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = if (copiedBanner) SantaPalette.MintBadge else SantaPalette.CardWarm,
-                                border = BorderStroke(1.dp, SantaPalette.BorderSand),
-                                modifier = Modifier.clickable {
-                                    clipboard.setText(AnnotatedString(event.inviteCode))
-                                    copiedBanner = true
-                                },
-                            ) {
+
+                            if (!showAllParticipants && event.participants.size > 5) {
+                                val hiddenCount = event.participants.size - 5
                                 Text(
-                                    text = if (copiedBanner) "Скопировано ✓" else "Копировать",
+                                    text = "Показать ещё $hiddenCount участников",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (copiedBanner) SantaPalette.ForestGreen else SantaPalette.TextMain,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    color = SantaPalette.CrimsonRed,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { showAllParticipants = true }
+                                        .padding(vertical = 12.dp, horizontal = 16.dp),
                                 )
-                            }
-                        }
-
-                        HorizontalDivider(color = SantaPalette.BorderSand)
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            OutlinedButton(
-                                onClick = { showAddDialog = true },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, SantaPalette.BorderSand),
-                            ) {
-                                Text("+ Участник", color = SantaPalette.TextMain)
-                            }
-                            OutlinedButton(
-                                onClick = { showExclusionsDialog = true },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, SantaPalette.BorderSand),
-                            ) {
-                                Text("Исключения (${event.exclusions.size})", color = SantaPalette.TextMain)
                             }
                         }
                     }
@@ -167,7 +224,67 @@ fun ParticipantsScreen(
             }
 
             item {
-                WarmSantaCard(onClick = onOpenWishlist) {
+                val firstRuleSummary = event.exclusions.firstOrNull()?.let { rule ->
+                    val a = event.participants.find { it.id == rule.participantAId }?.name?.substringBefore(" ") ?: "?"
+                    val b = event.participants.find { it.id == rule.participantBId }?.name?.substringBefore(" ") ?: "?"
+                    "${event.exclusions.size} правило · $a ↔ $b"
+                } ?: "Ограничения не заданы"
+
+                WarmSantaCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = SantaPalette.CardWarm,
+                                border = BorderStroke(1.dp, SantaPalette.BorderSand),
+                                modifier = Modifier.size(38.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("⇄", style = MaterialTheme.typography.titleMedium, color = SantaPalette.CrimsonRed)
+                                }
+                            }
+                            Column {
+                                Text("Исключения пар", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = firstRuleSummary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = SantaPalette.TextMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = SantaPalette.CardWarm,
+                            border = BorderStroke(1.dp, SantaPalette.BorderSand),
+                            modifier = Modifier.clickable { showExclusionsDialog = true },
+                        ) {
+                            Text(
+                                text = "Настроить",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = SantaPalette.TextMain,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                WarmSantaCard(
+                    containerColor = SantaPalette.CardWarm,
+                    onClick = onOpenWishlist,
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -180,78 +297,43 @@ fun ParticipantsScreen(
             }
 
             item {
-                Text(
-                    text = "Участники (${event.participants.size})",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = SantaPalette.TextMuted,
-                )
-            }
-
-            items(event.participants, key = { it.id }) { person ->
-                WarmSantaCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ParticipantBadgeAvatar(
-                            initials = person.initials,
-                            toneIndex = person.avatarToneIndex,
-                            isOrganizer = person.isOrganizer,
-                        )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(person.name, style = MaterialTheme.typography.titleMedium)
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = if (person.wishlistFilled) SantaPalette.MintBadge else SantaPalette.WarmGoldLight,
-                                ) {
-                                    Text(
-                                        text = if (person.wishlistFilled) "Вишлист готов" else "Ждёт заполнения",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (person.wishlistFilled) SantaPalette.ForestGreen else SantaPalette.AmberText,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    )
-                                }
-                            }
-                            if (person.role != null) {
-                                Text(person.role!!, style = MaterialTheme.typography.bodyMedium, color = SantaPalette.TextMuted)
-                            }
-                            if (person.wishes.isNotEmpty()) {
-                                Text(
-                                    text = person.wishes.joinToString(" · "),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = SantaPalette.TextMuted,
-                                )
-                            }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (event.status == EventStatus.DRAWN) {
+                        Button(
+                            onClick = onOpenAssignment,
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SantaPalette.CrimsonRed),
+                        ) {
+                            Text("Открыть мой конверт", style = MaterialTheme.typography.labelLarge, color = SantaPalette.CardWhite)
+                        }
+                    } else {
+                        Button(
+                            onClick = onStartDraw,
+                            enabled = event.participants.size >= 2,
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SantaPalette.CrimsonRed),
+                        ) {
+                            Text("Запустить жеребьёвку", style = MaterialTheme.typography.labelLarge, color = SantaPalette.CardWhite)
                         }
                     }
-                }
-            }
 
-            item {
-                if (event.status == EventStatus.DRAWN) {
-                    Button(
-                        onClick = onOpenAssignment,
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString("https://santa.app/join/${event.inviteCode}"))
+                            copiedBanner = true
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = SantaPalette.CrimsonRed),
+                        border = BorderStroke(1.dp, SantaPalette.BorderSand),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = SantaPalette.CardWhite),
                     ) {
-                        Text("Открыть мой конверт", style = MaterialTheme.typography.labelLarge, color = SantaPalette.CardWhite)
-                    }
-                } else {
-                    Button(
-                        onClick = onStartDraw,
-                        enabled = event.participants.size >= 2,
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = SantaPalette.ForestGreen),
-                    ) {
-                        Text("Перейти к жеребьёвке", style = MaterialTheme.typography.labelLarge, color = SantaPalette.CardWhite)
+                        Text(
+                            text = if (copiedBanner) "Ссылка скопирована ✓ (${event.inviteCode})" else "Скопировать ссылку-приглашение",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (copiedBanner) SantaPalette.ForestGreen else SantaPalette.TextMain,
+                        )
                     }
                 }
             }
@@ -330,8 +412,11 @@ private fun ExclusionsModal(
                     color = SantaPalette.TextMuted,
                 )
                 Text("Первый участник:", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    participants.take(3).forEach { p ->
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    participants.forEach { p ->
                         val selected = p.id == firstId
                         Surface(
                             shape = RoundedCornerShape(999.dp),
@@ -348,8 +433,11 @@ private fun ExclusionsModal(
                     }
                 }
                 Text("Второй участник:", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    participants.take(3).forEach { p ->
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    participants.forEach { p ->
                         val selected = p.id == secondId
                         Surface(
                             shape = RoundedCornerShape(999.dp),

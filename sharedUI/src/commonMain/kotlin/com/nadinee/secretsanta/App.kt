@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -242,7 +243,7 @@ fun App() {
                         RudolphPeekingFigure(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(end = 22.dp),
+                                .padding(end = 18.dp),
                         )
                     }
                 }
@@ -253,36 +254,51 @@ fun App() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(SantaPalette.CardWhite)
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = "Мероприятия",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (screen == Screen.HOME) SantaPalette.CrimsonRed else SantaPalette.TextMuted,
-                            modifier = Modifier.clickable { screen = Screen.HOME }.padding(8.dp),
-                        )
+                        val homeSelected = screen == Screen.HOME
+                        val homeColor = if (homeSelected) SantaPalette.CrimsonRed else SantaPalette.TextMuted
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { screen = Screen.HOME }
+                                .padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            SparkleIconCanvas(modifier = Modifier.size(18.dp), color = homeColor)
+                            Text("Мероприятия", style = MaterialTheme.typography.labelMedium, color = homeColor)
+                        }
 
                         Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = SantaPalette.CrimsonRed,
+                            shadowElevation = 2.dp,
                             modifier = Modifier.clickable { screen = Screen.CREATE },
                         ) {
                             Text(
                                 text = "+ Создать",
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = SantaPalette.CardWhite,
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                             )
                         }
 
-                        Text(
-                            text = "Мой Санта",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (screen == Screen.ASSIGNMENT) SantaPalette.CrimsonRed else SantaPalette.TextMuted,
-                            modifier = Modifier.clickable { screen = Screen.ASSIGNMENT }.padding(8.dp),
-                        )
+                        val assignSelected = screen == Screen.ASSIGNMENT
+                        val assignColor = if (assignSelected) SantaPalette.CrimsonRed else SantaPalette.TextMuted
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { screen = Screen.ASSIGNMENT }
+                                .padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            GiftIconCanvas(modifier = Modifier.size(18.dp), color = assignColor)
+                            Text("Мой Санта", style = MaterialTheme.typography.labelMedium, color = assignColor)
+                        }
                     }
                 }
             }
