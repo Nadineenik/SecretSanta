@@ -39,6 +39,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
@@ -91,6 +94,7 @@ fun DrawCeremonyScreen(
             subtitle = "${event.title} · ${event.participants.size} участников",
             title = "Жеребьёвка",
             onBack = onBack,
+            showRibbon = true,
         )
 
         LazyColumn(
@@ -99,7 +103,10 @@ fun DrawCeremonyScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                WarmSantaCard(borderWidth = 2.dp) {
+                WarmSantaCard(
+                    borderWidth = 2.dp,
+                    borderColor = SantaPalette.AmberGold.copy(alpha = 0.65f),
+                ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -121,7 +128,7 @@ fun DrawCeremonyScreen(
                             )
                         }
 
-                        GiftBoxArt(modifier = Modifier.size(140.dp).rotate(animatedTilt))
+                        GiftBoxArt(modifier = Modifier.size(152.dp).rotate(animatedTilt))
 
                         Text(
                             text = when {
@@ -226,13 +233,48 @@ private fun GiftBoxArt(modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
         drawCircle(
-            color = SantaPalette.WarmGoldLight.copy(alpha = 0.7f),
+            color = SantaPalette.WarmGoldLight.copy(alpha = 0.72f),
             radius = w * 0.45f,
         )
+        drawCircle(
+            color = SantaPalette.AmberGold.copy(alpha = 0.28f),
+            radius = w * 0.45f,
+            style = Stroke(width = 2.dp.toPx()),
+        )
+
+        // Искры и снежинки вокруг подарка
+        val sparkles = listOf(
+            Offset(0.14f, 0.22f) to SantaPalette.AmberGold,
+            Offset(0.86f, 0.20f) to SantaPalette.CrimsonRed,
+            Offset(0.12f, 0.68f) to SantaPalette.ForestGreen,
+            Offset(0.88f, 0.72f) to SantaPalette.AmberGold,
+            Offset(0.24f, 0.12f) to SantaPalette.WarmGoldLight,
+            Offset(0.76f, 0.12f) to SantaPalette.WarmGoldLight,
+        )
+        sparkles.forEach { (pos, c) ->
+            drawCircle(color = c, radius = 3.2.dp.toPx(), center = Offset(w * pos.x, h * pos.y))
+        }
+
+        // Бант сверху крышки
+        drawOval(
+            color = SantaPalette.WarmGoldLight,
+            topLeft = Offset(w * 0.34f, h * 0.17f),
+            size = Size(w * 0.16f, h * 0.12f),
+            style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round),
+        )
+        drawOval(
+            color = SantaPalette.WarmGoldLight,
+            topLeft = Offset(w * 0.50f, h * 0.17f),
+            size = Size(w * 0.16f, h * 0.12f),
+            style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round),
+        )
+        drawCircle(color = SantaPalette.AmberGold, radius = w * 0.045f, center = Offset(w * 0.50f, h * 0.26f))
+
+        // Коробка и крышка
         drawRoundRect(
             color = SantaPalette.CrimsonRed,
-            topLeft = Offset(w * 0.22f, h * 0.36f),
-            size = Size(w * 0.56f, h * 0.44f),
+            topLeft = Offset(w * 0.22f, h * 0.37f),
+            size = Size(w * 0.56f, h * 0.43f),
             cornerRadius = CornerRadius(14f, 14f),
         )
         drawRoundRect(
@@ -271,6 +313,7 @@ fun MyAssignmentScreen(
         SantaTopBanner(
             subtitle = "Секретный конверт · ${event.title}",
             title = "Кому я дарю",
+            showRibbon = true,
             trailingAction = {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
@@ -292,7 +335,7 @@ fun MyAssignmentScreen(
             text = "Обмен ${event.shortDate} · Бюджет до ${formatRubles(event.budget)}",
             style = MaterialTheme.typography.bodyMedium,
             color = SantaPalette.CardWhite.copy(alpha = 0.9f),
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
 
         LazyColumn(
@@ -340,96 +383,109 @@ fun MyAssignmentScreen(
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = SantaPalette.CrimsonRed),
                         ) {
-                            Text("Перейти к жеребьёвке")
+                            Text("Перейти к жеребьёвке", color = SantaPalette.CardWhite)
                         }
                     }
                 } else {
-                    WarmSantaCard(borderWidth = 2.dp) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Бирка получателя", style = MaterialTheme.typography.labelMedium, color = SantaPalette.AmberGold)
-                            Surface(shape = RoundedCornerShape(999.dp), color = SantaPalette.CrimsonRed) {
-                                Text(
-                                    text = "Сургучная печать",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = SantaPalette.CardWhite,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
-
-                        HorizontalDivider(color = SantaPalette.BorderSand)
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            ParticipantBadgeAvatar(
-                                initials = if (hidden) "••" else recipient.initials,
-                                toneIndex = 0,
-                                size = 54.dp,
-                            )
-                            Column {
-                                Text("Ваш подопечный", style = MaterialTheme.typography.labelMedium, color = SantaPalette.CrimsonRed)
-                                Text(
-                                    text = if (hidden) "••• ••••••••" else recipient.name,
-                                    style = MaterialTheme.typography.headlineSmall,
-                                )
-                                if (!hidden && recipient.role != null) {
-                                    Text(recipient.role!!, style = MaterialTheme.typography.bodyMedium, color = SantaPalette.TextMuted)
-                                }
-                            }
-                        }
-
-                        HorizontalDivider(color = SantaPalette.BorderSand)
-
-                        Text(
-                            text = if (hidden) "Пожелания скрыты" else "Пожелания ${recipient.name.substringBefore(" ")}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = SantaPalette.TextMuted,
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        PeekingSantaFigure(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(end = 18.dp),
                         )
 
-                        if (!hidden) {
-                            if (recipient.wishes.isEmpty()) {
-                                Text(
-                                    "Пожелания ещё не добавлены — выберите приятный сюрприз в рамках бюджета.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = SantaPalette.TextMuted,
-                                )
-                            } else {
-                                recipient.wishes.forEach { wish ->
-                                    Text("✓  $wish", style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-
-                            if (recipient.avoidNote != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(SantaPalette.CardWarm, RoundedCornerShape(12.dp))
-                                        .padding(12.dp),
-                                ) {
-                                    Text(recipient.avoidNote!!, style = MaterialTheme.typography.bodyMedium, color = SantaPalette.TextMuted)
-                                }
-                            }
-                        }
-
-                        Button(
-                            onClick = { onTogglePurchased(event.id) },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (event.giftPurchased) SantaPalette.MintBadge else SantaPalette.ForestGreen,
-                            ),
+                        WarmSantaCard(
+                            modifier = Modifier.padding(top = 46.dp),
+                            borderWidth = 2.dp,
+                            borderColor = SantaPalette.AmberGold.copy(alpha = 0.7f),
                         ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("Бирка получателя", style = MaterialTheme.typography.labelMedium, color = SantaPalette.AmberGold)
+                                Surface(shape = RoundedCornerShape(999.dp), color = SantaPalette.CrimsonRed) {
+                                    Text(
+                                        text = "Сургучная печать",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = SantaPalette.CardWhite,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+
+                            HorizontalDivider(color = SantaPalette.BorderSand)
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                ParticipantBadgeAvatar(
+                                    initials = if (hidden) "••" else recipient.initials,
+                                    toneIndex = 0,
+                                    size = 54.dp,
+                                    isOrganizer = recipient.isOrganizer && !hidden,
+                                )
+                                Column {
+                                    Text("Ваш подопечный", style = MaterialTheme.typography.labelMedium, color = SantaPalette.CrimsonRed)
+                                    Text(
+                                        text = if (hidden) "••• ••••••••" else recipient.name,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                    )
+                                    if (!hidden && recipient.role != null) {
+                                        Text(recipient.role!!, style = MaterialTheme.typography.bodyMedium, color = SantaPalette.TextMuted)
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(color = SantaPalette.BorderSand)
+
                             Text(
-                                text = if (event.giftPurchased) "Подарок куплен ✓" else "Отметить подарок купленным",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (event.giftPurchased) SantaPalette.ForestGreen else SantaPalette.CardWhite,
+                                text = if (hidden) "Пожелания скрыты" else "Пожелания ${recipient.name.substringBefore(" ")}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = SantaPalette.TextMuted,
                             )
+
+                            if (!hidden) {
+                                if (recipient.wishes.isEmpty()) {
+                                    Text(
+                                        "Пожелания ещё не добавлены — выберите приятный сюрприз в рамках бюджета.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = SantaPalette.TextMuted,
+                                    )
+                                } else {
+                                    recipient.wishes.forEach { wish ->
+                                        Text("✓  $wish", style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+
+                                if (recipient.avoidNote != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(SantaPalette.CardWarm, RoundedCornerShape(12.dp))
+                                            .padding(12.dp),
+                                    ) {
+                                        Text(recipient.avoidNote!!, style = MaterialTheme.typography.bodyMedium, color = SantaPalette.TextMuted)
+                                    }
+                                }
+                            }
+
+                            Button(
+                                onClick = { onTogglePurchased(event.id) },
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (event.giftPurchased) SantaPalette.MintBadge else SantaPalette.ForestGreen,
+                                ),
+                            ) {
+                                Text(
+                                    text = if (event.giftPurchased) "Подарок куплен ✓" else "Отметить подарок купленным",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (event.giftPurchased) SantaPalette.ForestGreen else SantaPalette.CardWhite,
+                                )
+                            }
                         }
                     }
                 }

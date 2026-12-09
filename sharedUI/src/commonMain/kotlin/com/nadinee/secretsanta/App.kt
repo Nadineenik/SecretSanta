@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-
 private enum class Screen {
     HOME,
     CREATE,
@@ -33,6 +32,30 @@ private enum class Screen {
     DRAW,
     ASSIGNMENT,
     WISHLIST,
+}
+
+private fun syncMyWishlistAcrossEvents(
+    events: List<SantaEvent>,
+    wishlist: List<WishlistItem>,
+    avoidNote: String,
+): List<SantaEvent> {
+    val titles = wishlist.map { it.title }
+    val cleanAvoid = avoidNote.trim().ifEmpty { null }
+    return events.map { ev ->
+        ev.copy(
+            participants = ev.participants.map { p ->
+                if (p.id == ev.currentUserId) {
+                    p.copy(
+                        wishlistFilled = titles.isNotEmpty(),
+                        wishes = titles,
+                        avoidNote = cleanAvoid,
+                    )
+                } else {
+                    p
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -52,6 +75,7 @@ fun App() {
         } else {
             drawnEvents.firstOrNull() ?: activeEvent
         }
+        val showBottomBar = screen == Screen.HOME || screen == Screen.ASSIGNMENT
 
         Box(
             modifier = Modifier
@@ -98,7 +122,16 @@ fun App() {
                                     currentUserId = meId,
                                     inviteCode = "SANTA-$nextId",
                                     participants = listOf(
-                                        Participant(meId, "Вы (Организатор)", "Я", isOrganizer = true, wishlistFilled = true, wishes = wishlist.map { it.title }, avatarToneIndex = 0),
+                                        Participant(
+                                            id = meId,
+                                            name = "Вы (Организатор)",
+                                            initials = "Я",
+                                            isOrganizer = true,
+                                            wishlistFilled = wishlist.isNotEmpty(),
+                                            wishes = wishlist.map { it.title },
+                                            avoidNote = avoidNote.trim().ifEmpty { null },
+                                            avatarToneIndex = 0,
+                                        ),
                                         Participant("p-a-$nextId", "Аня Соколова", "АС", wishlistFilled = true, wishes = listOf("Термокружка"), avatarToneIndex = 1),
                                         Participant("p-b-$nextId", "Дима Ковалёв", "ДК", wishlistFilled = false, avatarToneIndex = 2),
                                     ),
@@ -189,17 +222,32 @@ fun App() {
                             onBack = { screen = Screen.HOME },
                             onAddWish = { title, desc, price ->
                                 nextId += 1
-                                wishlist = wishlist + WishlistItem("w-$nextId", title, desc, price)
+                                val updated = wishlist + WishlistItem("w-$nextId", title, desc, price)
+                                wishlist = updated
+                                events = syncMyWishlistAcrossEvents(events, updated, avoidNote)
                             },
                             onDeleteWish = { id ->
-                                wishlist = wishlist.filterNot { it.id == id }
+                                val updated = wishlist.filterNot { it.id == id }
+                                wishlist = updated
+                                events = syncMyWishlistAcrossEvents(events, updated, avoidNote)
                             },
-                            onUpdateAvoidNote = { avoidNote = it },
+                            onUpdateAvoidNote = { updatedNote ->
+                                avoidNote = updatedNote
+                                events = syncMyWishlistAcrossEvents(events, wishlist, updatedNote)
+                            },
+                        )
+                    }
+
+                    if (showBottomBar) {
+                        RudolphPeekingFigure(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 22.dp),
                         )
                     }
                 }
 
-                if (screen == Screen.HOME || screen == Screen.ASSIGNMENT) {
+                if (showBottomBar) {
                     HorizontalDivider(color = SantaPalette.BorderSand)
                     Row(
                         modifier = Modifier
