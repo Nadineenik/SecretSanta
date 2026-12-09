@@ -1,6 +1,5 @@
 package com.nadinee.secretsanta
 
-import androidx.compose.desktop.ui.tooling.preview.Preview
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +36,6 @@ private enum class Screen {
 }
 
 @Composable
-@Preview
 fun App() {
     SantaAppTheme {
         var events by remember { mutableStateOf(SantaSeedData.initialEvents) }
